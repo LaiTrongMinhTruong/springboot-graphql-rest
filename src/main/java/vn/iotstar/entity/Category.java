@@ -12,8 +12,8 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-@Table(name = "accounts")
-public class Account implements Serializable {
+@Table(name = "categories")
+public class Category implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -21,24 +21,15 @@ public class Account implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 150)
-    private String email;
-
     @Column(nullable = false, length = 200)
-    private String fullName;
+    private String name;
 
-    @Column(length = 255)
+    @Column(length = 500)
     private String images;
-
-    @Column(length = 255)
-    private String address;
-
-    @Column(length = 255)
-    private String password;
 
     @JsonIgnore
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
-    @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "category", cascade = CascadeType.REMOVE, fetch = FetchType.EAGER)
     private List<Product> products;
 }

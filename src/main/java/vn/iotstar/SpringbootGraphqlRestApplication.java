@@ -7,9 +7,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
-import vn.iotstar.entity.Account;
+import vn.iotstar.entity.Category;
 import vn.iotstar.entity.Product;
-import vn.iotstar.repository.AccountRepository;
+import vn.iotstar.repository.CategoryRepository;
 import vn.iotstar.repository.ProductRepository;
 
 @SpringBootApplication
@@ -19,25 +19,24 @@ public class SpringbootGraphqlRestApplication {
         SpringApplication.run(SpringbootGraphqlRestApplication.class, args);
     }
 
-    // Khởi tạo dữ liệu mẫu giống trong slide Mục 05 nếu DB đang trống
     @Bean
-    CommandLineRunner seedSampleData(AccountRepository accountRepository, ProductRepository productRepository) {
+    CommandLineRunner seedSampleData(CategoryRepository categoryRepository, ProductRepository productRepository) {
         return args -> {
-            if (accountRepository.count() == 0 && productRepository.count() == 0) {
-                Account admin = new Account();
-                admin.setFullName("Nguyễn Hữu Trung");
-                admin.setEmail("trungnh@hcmute.edu.vn");
-                admin.setImages("trung.jpg");
-                admin.setAddress("TP. Hồ Chí Minh");
-                admin.setPassword("123456");
-                admin = accountRepository.save(admin);
+            if (categoryRepository.count() == 0 && productRepository.count() == 0) {
+                Category laptop = categoryRepository.save(new Category(null, "Laptop", "https://placehold.co/120x80?text=Laptop", null));
+                Category phone = categoryRepository.save(new Category(null, "Điện thoại", "https://placehold.co/120x80?text=Phone", null));
+                Category appliance = categoryRepository.save(new Category(null, "Gia dụng", "https://placehold.co/120x80?text=Home", null));
 
-                Product p1 = new Product(null, "Laptop IBM W540", "laptop 1", "laptop1.jpg", 10, admin);
-                Product p2 = new Product(null, "Laptop Asus 334", "laptop 2", "laptop2.jpg", 20, admin);
-                Product p3 = new Product(null, "Iphone 6s", "Phone 1", "phone1.jpg", 10, admin);
-                Product p4 = new Product(null, "Samsung s8", "Phone 2", "phone2.jpg", 10, admin);
-                Product p5 = new Product(null, "Máy giặt LG 610", "Máy giặt", null, 1, admin);
-                productRepository.saveAll(List.of(p1, p2, p3, p4, p5));
+                productRepository.saveAll(List.of(
+                        new Product(null, "Nồi cơm điện Sharp", 25, "Nồi cơm điện 1.8L chống dính", 1250000.0, "https://placehold.co/300x200?text=Noi+Com", appliance),
+                        new Product(null, "Máy giặt LG 610", 8, "Máy giặt cửa ngang Inverter 9kg", 8900000.0, "https://placehold.co/300x200?text=LG+610", appliance),
+                        new Product(null, "iPhone 13 128GB", 15, "Chip A15 Bionic, màn hình OLED", 13990000.0, "https://placehold.co/300x200?text=iPhone+13", phone),
+                        new Product(null, "Samsung Galaxy S24", 12, "Màn hình Dynamic AMOLED 2X", 18500000.0, "https://placehold.co/300x200?text=Galaxy+S24", phone),
+                        new Product(null, "Xiaomi Redmi Note 13", 30, "Pin 5000mAh, sạc nhanh 33W", 4590000.0, "https://placehold.co/300x200?text=Redmi+13", phone),
+                        new Product(null, "Laptop Asus Vivobook 15", 10, "Core i5, RAM 16GB, SSD 512GB", 14900000.0, "https://placehold.co/300x200?text=Asus+15", laptop),
+                        new Product(null, "Laptop Lenovo ThinkPad W540", 6, "Dòng Workstation bền bỉ", 11500000.0, "https://placehold.co/300x200?text=ThinkPad", laptop),
+                        new Product(null, "MacBook Air M3 13-inch", 9, "Chip Apple M3, pin 18 giờ", 27990000.0, "https://placehold.co/300x200?text=MacBook+M3", laptop)
+                ));
             }
         };
     }

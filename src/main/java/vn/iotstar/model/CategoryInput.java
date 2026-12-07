@@ -7,11 +7,7 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class AccountModel {
-    private Long id;
-    private String email;
-    private String fullName;
+public class CategoryInput {
+    private String name;
     private String images;
-    private String address;
-    private String password;
 }

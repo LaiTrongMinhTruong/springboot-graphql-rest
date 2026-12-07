@@ -23,18 +23,22 @@ public class Product implements Serializable {
     @Column(nullable = false, length = 255)
     private String title;
 
-    @Column(length = 500)
+    @Column(nullable = false)
+    private Integer quantity;
+
+    @Column(length = 1000)
     private String description;
 
-    @Column(length = 255)
-    private String images;
+    @Column(nullable = false)
+    private Double price;
 
-    private Integer amount;
+    @Column(length = 500)
+    private String images;
 
     @JsonIgnore
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "account_id")
-    private Account account;
+    @JoinColumn(name = "category_id")
+    private Category category;
 }

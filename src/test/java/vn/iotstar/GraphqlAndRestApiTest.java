@@ -1,13 +1,13 @@
 package vn.iotstar;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,11 +19,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.jayway.jsonpath.JsonPath;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
         "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.url=jdbc:h2:mem:graphql_testdb;DB_CLOSE_DELAY=-1;MODE=MySQL",
+        "spring.datasource.url=jdbc:h2:mem:graphql_m5_testdb;DB_CLOSE_DELAY=-1;MODE=MySQL",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -35,89 +37,125 @@ class GraphqlAndRestApiTest {
     private MockMvc mockMvc;
 
     @Test
-    void testGraphqlQueriesAndMutations() throws Exception {
-        // 1. Query all products (seeded from CommandLineRunner)
-        String queryProducts = "{\"query\":\"{ products { id title description images amount } }\"}";
+    void testHomeQueriesAndThymeleafViews() throws Exception {
+        // 1. Products sorted by price ascending
+        String qPriceAsc = "{\"query\":\"{ productsByPriceAsc { id title price category { id name } } }\"}";
         mockMvc.perform(post("/apis/graphql")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(queryProducts))
+                        .content(qPriceAsc))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.products", hasSize(greaterThanOrEqualTo(5))))
-                .andExpect(jsonPath("$.data.products[0].title", is("Laptop IBM W540")));
+                .andExpect(jsonPath("$.data.productsByPriceAsc", hasSize(greaterThanOrEqualTo(8))))
+                .andExpect(jsonPath("$.data.productsByPriceAsc[0].title", is("Nồi cơm điện Sharp")))
+                .andExpect(jsonPath("$.data.productsByPriceAsc[0].price", is(1250000.0)));
 
-        // 2. Query productById with nested account (slide page 14)
-        String queryProductById = "{\"query\":\"{ productById(id: \\\"1\\\") { title amount account { fullName email images } } }\"}";
+        // 2. Products by 1 category (Category 1 = Laptop -> 3 products)
+        String qByCategory = "{\"query\":\"{ productsByCategory(categoryId: \\\"1\\\") { id title price category { name } } }\"}";
         mockMvc.perform(post("/apis/graphql")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(queryProductById))
+                        .content(qByCategory))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.productById.title", is("Laptop IBM W540")))
-                .andExpect(jsonPath("$.data.productById.account.fullName", is("Nguyễn Hữu Trung")))
-                .andExpect(jsonPath("$.data.productById.account.email", is("trungnh@hcmute.edu.vn")));
+                .andExpect(jsonPath("$.data.productsByCategory", hasSize(3)))
+                .andExpect(jsonPath("$.data.productsByCategory[0].category.name", is("Laptop")));
 
-        // 3. Query accounts with nested products
-        String queryAccounts = "{\"query\":\"{ accounts { id fullName email products { id title } } }\"}";
-        mockMvc.perform(post("/apis/graphql")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(queryAccounts))
+        // 3. Thymeleaf pages render properly
+        mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.accounts[0].products", hasSize(greaterThanOrEqualTo(5))));
+                .andExpect(content().string(containsString("Tất cả sản phẩm (Giá từ thấp đến cao)")));
 
-        // 4. Mutation createProduct (slide page 15)
-        String createProductMutation = "{\"query\":\"mutation { createProduct(product: { title: \\\"Laptop 6\\\", accountId: \\\"1\\\", amount: 10, description: \\\"Test\\\", images: \\\"trung.jpg\\\" }) { id title description images amount account { fullName } } }\"}";
-        mockMvc.perform(post("/apis/graphql")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createProductMutation))
+        mockMvc.perform(get("/admin/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.createProduct.id", notNullValue()))
-                .andExpect(jsonPath("$.data.createProduct.title", is("Laptop 6")))
-                .andExpect(jsonPath("$.data.createProduct.account.fullName", is("Nguyễn Hữu Trung")));
+                .andExpect(content().string(containsString("CRUD Category (GraphQL + AJAX + Phân trang)")));
 
-        // 5. Mutation createAccount
-        String createAccountMutation = "{\"query\":\"mutation { createAccount(account: { email: \\\"test@hcmute.edu.vn\\\", fullName: \\\"Sinh Viên Test\\\", address: \\\"Thủ Đức\\\" }) { id email fullName } }\"}";
-        mockMvc.perform(post("/apis/graphql")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createAccountMutation))
+        mockMvc.perform(get("/admin/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.createAccount.email", is("test@hcmute.edu.vn")));
+                .andExpect(content().string(containsString("CRUD Product (GraphQL + AJAX + Phân trang)")));
     }
 
     @Test
-    void testRestApiProductEndpoints() throws Exception {
-        // 1. GET /api/product
-        mockMvc.perform(get("/api/product"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(5))));
-
-        // 2. GET /api/product/1
-        mockMvc.perform(get("/api/product/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title", is("Laptop IBM W540")));
-
-        // 3. POST /api/product
-        String newProductJson = "{\"title\":\"Chuột Logitech\",\"description\":\"Chuột không dây\",\"images\":\"mouse.jpg\",\"amount\":15}";
-        String createdBody = mockMvc.perform(post("/api/product")
+    void testCrudSearchPaginationForCategoryAndProduct() throws Exception {
+        // 1. Create Category
+        String createCat = "{\"query\":\"mutation { createCategory(input: { name: \\\"Phụ kiện\\\", images: \\\"pk.jpg\\\" }) { id name } }\"}";
+        String catRes = mockMvc.perform(post("/apis/graphql")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(newProductJson))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.title", is("Chuột Logitech")))
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        // Extract created id
-        Integer createdId = com.jayway.jsonpath.JsonPath.read(createdBody, "$.id");
-
-        // 4. PUT /api/product/{id}
-        String updateJson = "{\"title\":\"Chuột Logitech MX\",\"description\":\"Bản mới\",\"images\":\"mouse2.jpg\",\"amount\":25}";
-        mockMvc.perform(put("/api/product/" + createdId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(updateJson))
+                        .content(createCat))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title", is("Chuột Logitech MX")));
+                .andExpect(jsonPath("$.data.createCategory.name", is("Phụ kiện")))
+                .andReturn().getResponse().getContentAsString();
+        String catId = JsonPath.read(catRes, "$.data.createCategory.id");
 
-        // 5. DELETE /api/product/{id}
-        mockMvc.perform(delete("/api/product/" + createdId))
-                .andExpect(status().isNoContent());
+        // 2. Search + Paginate Category
+        String searchCat = "{\"query\":\"{ categories(keyword: \\\"Phụ\\\", page: 0, size: 5) { content { id name } totalElements totalPages } }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(searchCat))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.categories.totalElements", is(1)))
+                .andExpect(jsonPath("$.data.categories.content[0].name", is("Phụ kiện")));
+
+        // 3. Update Category
+        String updateCat = "{\"query\":\"mutation { updateCategory(id: \\\"" + catId + "\\\", input: { name: \\\"Phụ kiện Tech\\\", images: \\\"pk2.jpg\\\" }) { id name } }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateCat))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.updateCategory.name", is("Phụ kiện Tech")));
+
+        // 4. Create Product under new Category
+        String createProd = "{\"query\":\"mutation { createProduct(input: { title: \\\"Tai nghe Sony\\\", quantity: 10, description: \\\"Chống ồn\\\", price: 2500000, images: \\\"sony.jpg\\\", categoryId: \\\"" + catId + "\\\" }) { id title price category { name } } }\"}";
+        String prodRes = mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createProd))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.createProduct.id", notNullValue()))
+                .andExpect(jsonPath("$.data.createProduct.category.name", is("Phụ kiện Tech")))
+                .andReturn().getResponse().getContentAsString();
+        String prodId = JsonPath.read(prodRes, "$.data.createProduct.id");
+
+        // 5. Search + Paginate Product
+        String searchProd = "{\"query\":\"{ products(keyword: \\\"Sony\\\", page: 0, size: 3) { content { id title price } totalElements totalPages } }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(searchProd))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.products.totalElements", is(1)))
+                .andExpect(jsonPath("$.data.products.content[0].title", is("Tai nghe Sony")));
+
+        // 6. Update Product
+        String updateProd = "{\"query\":\"mutation { updateProduct(id: \\\"" + prodId + "\\\", input: { title: \\\"Tai nghe Sony XM5\\\", quantity: 7, description: \\\"Bản mới\\\", price: 6900000, images: \\\"xm5.jpg\\\", categoryId: \\\"" + catId + "\\\" }) { id title price } }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateProd))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.updateProduct.title", is("Tai nghe Sony XM5")));
+
+        // 7. Delete Product and verify it is actually gone from DB (not resurrected by cascade)
+        String deleteProd = "{\"query\":\"mutation { deleteProduct(id: \\\"" + prodId + "\\\") }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(deleteProd))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleteProduct", is(true)));
+
+        String checkProdGone = "{\"query\":\"{ productById(id: \\\"" + prodId + "\\\") { id title } }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(checkProdGone))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.productById").doesNotExist());
+
+        // 8. Delete Category and verify it is gone
+        String deleteCat = "{\"query\":\"mutation { deleteCategory(id: \\\"" + catId + "\\\") }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(deleteCat))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleteCategory", is(true)));
+
+        String checkCatGone = "{\"query\":\"{ categoryById(id: \\\"" + catId + "\\\") { id name } }\"}";
+        mockMvc.perform(post("/apis/graphql")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(checkCatGone))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.categoryById").doesNotExist());
     }
 }

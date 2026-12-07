@@ -30,17 +30,16 @@
     const url = `${location.protocol}//${location.host}${path}`;
     const gqlFetcher = GraphiQL.createFetcher({ url: url });
     const explorerPlugin = GraphiQLPluginExplorer.explorerPlugin();
-    const defaultQuery = `# Chọn query bên cột Explorer hoặc bấm nút Play (Ctrl+Enter)
-query MyQuery {
-  products {
+    const defaultQuery = `# Query 1: Tất cả sản phẩm theo giá từ thấp đến cao
+query ProductsByPriceAsc {
+  productsByPriceAsc {
     id
     title
-    description
-    images
-    amount
-    account {
-      fullName
-      email
+    price
+    quantity
+    category {
+      id
+      name
     }
   }
 }`;

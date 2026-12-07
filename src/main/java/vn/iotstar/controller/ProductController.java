@@ -10,6 +10,7 @@ import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
 
 import vn.iotstar.entity.Product;
+import vn.iotstar.model.PageResponse;
 import vn.iotstar.model.ProductModel;
 import vn.iotstar.service.ProductService;
 
@@ -20,8 +21,23 @@ public class ProductController {
     private ProductService productService;
 
     @QueryMapping
-    public List<Product> products() {
-        return productService.findAll();
+    public List<Product> productsByPriceAsc() {
+        return productService.findAllOrderByPriceAsc();
+    }
+
+    @QueryMapping
+    public List<Product> productsByCategory(@Argument Long categoryId) {
+        return productService.findByCategoryId(categoryId);
+    }
+
+    @QueryMapping
+    public PageResponse<Product> products(
+            @Argument String keyword,
+            @Argument Integer page,
+            @Argument Integer size) {
+        int p = page != null ? page : 0;
+        int s = size != null ? size : 5;
+        return PageResponse.from(productService.search(keyword, p, s));
     }
 
     @QueryMapping
@@ -30,17 +46,17 @@ public class ProductController {
     }
 
     @MutationMapping
-    public Product createProduct(@Argument ProductModel product) {
-        return productService.createProduct(product);
+    public Product createProduct(@Argument ProductModel input) {
+        return productService.create(input);
     }
 
     @MutationMapping
-    public Product updateProduct(@Argument ProductModel product) {
-        return productService.updateProduct(product);
+    public Product updateProduct(@Argument Long id, @Argument ProductModel input) {
+        return productService.update(id, input);
     }
 
     @MutationMapping
-    public Product deleteProductById(@Argument Long id) {
-        return productService.deleteProductById(id);
+    public Boolean deleteProduct(@Argument Long id) {
+        return productService.delete(id);
     }
 }

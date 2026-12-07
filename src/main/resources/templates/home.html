@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang chủ - GraphQL &amp; AJAX (Thymeleaf)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/}">
+            <i class="fas fa-diagram-project me-2"></i>GraphQL Store (Mục 05)
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link active" th:href="@{/}"><i class="fas fa-home me-1"></i>Trang chủ</a>
+            <a class="nav-link" th:href="@{/admin/categories}"><i class="fas fa-tags me-1"></i>Quản lý Category</a>
+            <a class="nav-link" th:href="@{/admin/products}"><i class="fas fa-box me-1"></i>Quản lý Product</a>
+            <a class="nav-link text-warning" th:href="@{/graphiql(path='/apis/graphql')}" target="_blank">
+                <i class="fas fa-terminal me-1"></i>GraphiQL
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container my-4">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="mb-1" id="sectionTitle">
+                        <i class="fas fa-arrow-up-short-wide me-2 text-primary"></i>Tất cả sản phẩm (Giá từ thấp đến cao)
+                    </h4>
+                    <small class="text-muted">Dữ liệu được truy vấn qua GraphQL (<code>POST /apis/graphql</code>) và render bằng jQuery AJAX trên Thymeleaf.</small>
+                </div>
+                <span class="badge bg-primary fs-6" id="productCount">0 sản phẩm</span>
+            </div>
+
+            <!-- Thanh lọc Category -->
+            <div class="d-flex flex-wrap gap-2" id="categoryFilterBar">
+                <button type="button" class="btn btn-primary btn-sm category-btn active" data-id="">
+                    <i class="fas fa-border-all me-1"></i>Tất cả (Giá thấp → cao)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4" id="productGrid">
+        <div class="col-12 text-center py-5 text-muted">Đang tải dữ liệu từ GraphQL...</div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const GRAPHQL_URL = '/apis/graphql';
+
+    function callGraphQL(query, variables = {}) {
+        return $.ajax({
+            url: GRAPHQL_URL,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ query, variables })
+        });
+    }
+
+    function formatPrice(price) {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price || 0);
+    }
+
+    function escapeHtml(str) {
+        if (str == null) return '';
+        return $('<div>').text(str).html();
+    }
+
+    function renderProducts(products) {
+        $('#productCount').text(products.length + ' sản phẩm');
+        if (!products || products.length === 0) {
+            $('#productGrid').html('<div class="col-12 text-center py-5 text-muted">Không có sản phẩm nào trong mục này.</div>');
+            return;
+        }
+        const html = products.map(p => {
+            const img = p.images || 'https://placehold.co/300x200?text=No+Image';
+            const catName = p.category ? p.category.name : 'Chưa phân loại';
+            return `
+                <div class="col-sm-6 col-md-4 col-lg-3">
+                    <div class="card h-100 shadow-sm border-0">
+                        <img src="${escapeHtml(img)}" class="card-img-top" style="height: 170px; object-fit: cover;" alt="${escapeHtml(p.title)}">
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge bg-info text-dark align-self-start mb-2">${escapeHtml(catName)}</span>
+                            <h6 class="card-title fw-bold mb-1">${escapeHtml(p.title)}</h6>
+                            <p class="card-text text-muted small flex-grow-1">${escapeHtml(p.description || '')}</p>
+                            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                                <span class="text-danger fw-bold">${formatPrice(p.price)}</span>
+                                <small class="text-muted">SL: ${p.quantity}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }).join('');
+        $('#productGrid').html(html);
+    }
+
+    function loadAllProductsByPriceAsc() {
+        const query = `
+            query {
+                productsByPriceAsc {
+                    id
+                    title
+                    quantity
+                    description
+                    price
+                    images
+                    category {
+                        id
+                        name
+                    }
+                }
+            }`;
+        callGraphQL(query).done(res => {
+            $('#sectionTitle').html('<i class="fas fa-arrow-up-short-wide me-2 text-primary"></i>Tất cả sản phẩm (Giá từ thấp đến cao)');
+            renderProducts(res.data ? res.data.productsByPriceAsc : []);
+        });
+    }
+
+    function loadProductsByCategory(categoryId, categoryName) {
+        const query = `
+            query ($catId: ID!) {
+                productsByCategory(categoryId: $catId) {
+                    id
+                    title
+                    quantity
+                    description
+                    price
+                    images
+                    category {
+                        id
+                        name
+                    }
+                }
+            }`;
+        callGraphQL(query, { catId: categoryId }).done(res => {
+            $('#sectionTitle').html('<i class="fas fa-filter me-2 text-success"></i>Sản phẩm thuộc danh mục: ' + escapeHtml(categoryName));
+            renderProducts(res.data ? res.data.productsByCategory : []);
+        });
+    }
+
+    function loadCategories() {
+        const query = `query { allCategories { id name } }`;
+        callGraphQL(query).done(res => {
+            const list = res.data ? res.data.allCategories : [];
+            list.forEach(c => {
+                $('#categoryFilterBar').append(`
+                    <button type="button" class="btn btn-outline-primary btn-sm category-btn"
+                            data-id="${c.id}" data-name="${escapeHtml(c.name)}">
+                        <i class="fas fa-tag me-1"></i>${escapeHtml(c.name)}
+                    </button>`);
+            });
+        });
+    }
+
+    $(document).on('click', '.category-btn', function () {
+        $('.category-btn').removeClass('btn-primary active').addClass('btn-outline-primary');
+        $(this).removeClass('btn-outline-primary').addClass('btn-primary active');
+        const id = $(this).data('id');
+        const name = $(this).data('name');
+        if (!id) {
+            loadAllProductsByPriceAsc();
+        } else {
+            loadProductsByCategory(id, name);
+        }
+    });
+
+    $(document).ready(function () {
+        loadCategories();
+        loadAllProductsByPriceAsc();
+    });
+</script>
+</body>
+</html>

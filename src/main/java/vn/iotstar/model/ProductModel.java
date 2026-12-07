@@ -8,10 +8,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ProductModel {
-    private Long id;
     private String title;
+    private Integer quantity;
     private String description;
+    private Double price;
     private String images;
-    private Integer amount;
-    private Long accountId;
+    private Long categoryId;
 }
