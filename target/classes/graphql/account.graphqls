@@ -1,0 +1,31 @@
+type Account {
+    id: ID!
+    email: String!
+    fullName: String!
+    images: String
+    address: String
+    password: String
+    products: [Product]
+}
+
+input AccountInput {
+    id: ID
+    email: String!
+    fullName: String!
+    images: String
+    address: String
+    password: String
+}
+
+type Query {
+    accounts: [Account]
+    accountById(id: ID!): Account
+    accountsByFullName(fullName: String!): [Account]
+    accountsByEmail(email: String!): [Account]
+}
+
+type Mutation {
+    createAccount(account: AccountInput!): Account
+    updateAccount(account: AccountInput!): Account
+    deleteAccountById(id: ID!): Account
+}

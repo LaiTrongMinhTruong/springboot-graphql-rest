@@ -1,0 +1,28 @@
+type Product {
+    id: ID!
+    title: String!
+    description: String
+    images: String
+    amount: Int
+    account: Account
+}
+
+input ProductInput {
+    id: ID
+    title: String!
+    description: String
+    images: String
+    amount: Int
+    accountId: ID!
+}
+
+extend type Query {
+    products: [Product]
+    productById(id: ID!): Product
+}
+
+extend type Mutation {
+    createProduct(product: ProductInput!): Product
+    updateProduct(product: ProductInput!): Product
+    deleteProductById(id: ID!): Product
+}

@@ -1,0 +1,12 @@
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/SpringbootGraphqlRestApplication.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/controller/AccountController.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/controller/ProductController.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/controller/ProductRestApiController.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/entity/Account.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/entity/Product.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/model/AccountModel.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/model/ProductModel.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/repository/AccountRepository.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/repository/ProductRepository.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/service/AccountService.java
+/home/truong/Documents/workspace-spring-tools-for-eclipse-5.4.0.RELEASE/springboot-graphql-rest/src/main/java/vn/iotstar/service/ProductService.java
