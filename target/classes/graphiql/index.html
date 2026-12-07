@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>GraphiQL Explorer - Spring Boot GraphQL</title>
+    <style>
+        body {
+            height: 100%;
+            margin: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+        #graphiql {
+            height: 100vh;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://cdn.jsdelivr.net/npm/graphiql@3.0.10/graphiql.min.js" crossorigin></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/graphiql@3.0.10/graphiql.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/@graphiql/plugin-explorer@1.0.3/dist/index.umd.js" crossorigin></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@graphiql/plugin-explorer@1.0.3/dist/style.css"/>
+</head>
+<body>
+<div id="graphiql">Loading GraphiQL...</div>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const path = params.get("path") || "/apis/graphql";
+    const url = `${location.protocol}//${location.host}${path}`;
+    const gqlFetcher = GraphiQL.createFetcher({ url: url });
+    const explorerPlugin = GraphiQLPluginExplorer.explorerPlugin();
+    const defaultQuery = `# Chọn query bên cột Explorer hoặc bấm nút Play (Ctrl+Enter)
+query MyQuery {
+  products {
+    id
+    title
+    description
+    images
+    amount
+    account {
+      fullName
+      email
+    }
+  }
+}`;
+    const root = ReactDOM.createRoot(document.getElementById('graphiql'));
+    root.render(
+        React.createElement(GraphiQL, {
+            fetcher: gqlFetcher,
+            defaultQuery: defaultQuery,
+            defaultEditorToolsVisibility: true,
+            plugins: [explorerPlugin]
+        })
+    );
+</script>
+</body>
+</html>
